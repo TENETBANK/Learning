@@ -3,35 +3,577 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>孩子的学习规划中心</title>
+<title>Project Insight - 学习规划中枢</title>
 <style>
-  body { font-family: -apple-system, "PingFang SC", sans-serif; background: #f4f6fb; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
-  .box { background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); text-align: center; max-width: 400px; width: 100%; }
-  h1 { color: #1f2937; margin-bottom: 10px; font-size: 24px; }
-  p { color: #6b7280; margin-bottom: 30px; font-size: 14px; }
-  .btn { display: block; padding: 15px; margin-bottom: 15px; border-radius: 12px; text-decoration: none; font-weight: bold; font-size: 16px; transition: 0.3s; }
+  :root {
+    --bg-color: #020105;
+    --hud-cyan: #00f0ff;
+    --hud-purple: #8a2be2;
+    --hud-orange: #ff9a44;
+    --hud-line: rgba(0, 240, 255, 0.3);
+    --glass-bg: rgba(0, 240, 255, 0.03);
+    --glass-border: rgba(0, 240, 255, 0.2);
+  }
   
-  .btn-en { background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
-  .btn-en:hover { background: #4f46e5; color: white; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   
-  .btn-zh { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
-  .btn-zh:hover { background: #d97706; color: white; }
+  body {
+    font-family: "Courier New", Courier, monospace, -apple-system, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--hud-cyan);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    background-image: radial-gradient(circle at 50% 30%, #0a0a1a 0%, #000000 70%);
+  }
+
+  .hud-corner {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 2px solid var(--hud-line);
+    z-index: 100;
+    pointer-events: none;
+  }
+  .corner-tl { top: 20px; left: 20px; border-right: none; border-bottom: none; }
+  .corner-tr { top: 20px; right: 20px; border-left: none; border-bottom: none; }
+  .corner-bl { bottom: 20px; left: 20px; border-right: none; border-top: none; }
+  .corner-br { bottom: 20px; right: 20px; border-left: none; border-top: none; }
+
+  .main-container {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 60px;
+  }
+
+  /* ===== 3D 黑洞区域 ===== */
+  .hero-3d-section {
+    position: relative;
+    width: 100%;
+    height: 550px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  #webgl-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    outline: none;
+  }
+
+  .hud-radar-box {
+    position: absolute;
+    top: 47%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    border: 1px dashed rgba(0, 240, 255, 0.1);
+    z-index: 2;
+    pointer-events: none;
+    animation: spin 40s linear infinite;
+  }
+  .hud-radar-box::before, .hud-radar-box::after {
+    content: ''; position: absolute; inset: 20px;
+    border-radius: 50%; border: 1px solid rgba(138, 43, 226, 0.1);
+  }
+  .hud-radar-box::after {
+    inset: 40px; border: 2px dotted rgba(0, 240, 255, 0.15);
+  }
+
+  .title-section {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    margin-top: 80px;
+    pointer-events: none;
+  }
+  .title-section h1 {
+    font-size: 36px;
+    letter-spacing: 10px;
+    text-shadow: 0 0 20px rgba(0, 240, 255, 0.8), 0 0 40px rgba(138, 43, 226, 0.4);
+    margin-bottom: 10px;
+    color: #fff;
+    font-weight: 900;
+  }
+  .title-section p {
+    font-size: 14px;
+    color: var(--hud-cyan);
+    letter-spacing: 5px;
+    opacity: 0.6;
+  }
+
+  /* ===== HUD 导航面板 ===== */
+  .hud-panels {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 1000px;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    margin-top: 10px;
+  }
+
+  .panel-group {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding: 25px;
+    border-radius: 4px;
+    position: relative;
+  }
   
-  /* 这是为你原来的页面加的样式 */
-  .btn-old { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; margin-top: 25px; font-size: 14px; padding: 12px; }
-  .btn-old:hover { background: #4b5563; color: white; }
+  .panel-group::before, .panel-group::after {
+    content: ''; position: absolute;
+    width: 15px; height: 15px;
+    border: 2px solid var(--hud-cyan);
+    pointer-events: none;
+  }
+  .panel-group::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+  .panel-group::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--hud-line);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    font-size: 16px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 10px var(--hud-cyan);
+  }
+
+  .main-card {
+    display: flex;
+    align-items: center;
+    background: rgba(0, 240, 255, 0.05);
+    border: 1px solid var(--hud-line);
+    padding: 20px;
+    text-decoration: none;
+    color: var(--hud-cyan);
+    transition: all 0.3s;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .main-card::before {
+    content: '';
+    position: absolute;
+    left: -100%; top: 0;
+    width: 50%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+    transform: skewX(-20deg);
+    transition: 0.5s;
+  }
+
+  .main-card:hover {
+    background: rgba(0, 240, 255, 0.1);
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.2) inset;
+    border-color: var(--hud-cyan);
+  }
+  .main-card:hover::before { left: 200%; }
+
+  .main-card-icon { font-size: 32px; margin-right: 20px; filter: drop-shadow(0 0 5px var(--hud-cyan)); }
+  .main-card-text h3 { font-size: 20px; margin-bottom: 5px; color: #fff; font-family: -apple-system, sans-serif;}
+  .main-card-text p { font-size: 13px; opacity: 0.8; font-family: -apple-system, sans-serif;}
+
+  .anchors-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+  }
+
+  .hud-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: transparent;
+    border: 1px solid var(--hud-line);
+    color: var(--hud-cyan);
+    text-decoration: none;
+    font-size: 13px;
+    font-family: -apple-system, sans-serif;
+    position: relative;
+    transition: 0.2s;
+    overflow: hidden;
+  }
+
+  .hud-btn::before {
+    content: ''; position: absolute;
+    left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--hud-cyan);
+    transition: 0.2s;
+  }
+
+  .hud-btn:hover {
+    background: rgba(0, 240, 255, 0.1);
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+    text-shadow: 0 0 8px var(--hud-cyan);
+  }
+  .hud-btn:hover::before {
+    width: 100%; opacity: 0.1;
+  }
+
+  .hud-btn .num {
+    font-family: "Courier New", monospace;
+    opacity: 0.5;
+    font-size: 12px;
+  }
+
+  .panel-zh { --hud-cyan: var(--hud-orange); --hud-line: rgba(255, 154, 68, 0.3); }
+  .panel-zh .hud-btn::before { background: var(--hud-orange); }
+  .panel-zh .hud-btn { color: var(--hud-orange); }
+  .panel-zh .hud-btn:hover { background: rgba(255, 154, 68, 0.1); text-shadow: 0 0 8px var(--hud-orange); box-shadow: 0 0 15px rgba(255, 154, 68, 0.2);}
+  .panel-zh .panel-header { text-shadow: 0 0 10px var(--hud-orange); }
+  .panel-zh .main-card { color: var(--hud-orange); border-color: var(--hud-line); }
+  .panel-zh .main-card:hover { background: rgba(255, 154, 68, 0.1); box-shadow: 0 0 20px rgba(255, 154, 68, 0.2) inset; border-color: var(--hud-orange); }
+  .panel-zh .main-card::before { background: linear-gradient(90deg, transparent, rgba(255, 154, 68, 0.2), transparent); }
+  .panel-zh .main-card-icon { filter: drop-shadow(0 0 5px var(--hud-orange)); }
+
+  @keyframes spin { 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+
+  @media (max-width: 600px) {
+    .hero-3d-section { height: 400px; }
+    .hud-radar-box { width: 280px; height: 280px; }
+    .title-section h1 { font-size: 24px; letter-spacing: 6px; }
+    .anchors-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-  <div class="box">
-    <h1>🎓 学习规划中心</h1>
-    <p>请选择要查看的计划</p>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <div class="hud-corner corner-tl"></div>
+  <div class="hud-corner corner-tr"></div>
+  <div class="hud-corner corner-bl"></div>
+  <div class="hud-corner corner-br"></div>
+
+  <div class="main-container">
     
-    <a href="jyf.html" class="btn btn-en">🇬🇧 英语四年学习规划</a>
-    <a href="chinese-writing.html" class="btn btn-zh">🇨🇳 语文写作6周计划</a>
-    
-    <!-- 这里就是你原来的页面内容 -->
-    <a href="old.html" class="btn btn-old">📄 查看原页面内容</a>
+    <div class="hero-3d-section">
+      <canvas id="webgl-canvas"></canvas>
+      <div class="hud-radar-box"></div>
+      
+      <div class="title-section">
+        <h1>PROJECT INSIGHT</h1>
+        <p>LEARNING PLAN CENTER</p>
+      </div>
+    </div>
+
+    <div class="hud-panels">
+      <div class="panel-group">
+        <div class="panel-header">
+          <span>[ 系统模块: ENGLISH ]</span>
+          <span>SYS.01</span>
+        </div>
+        
+        <a href="jyf.html" class="main-card">
+          <div class="main-card-icon">⚡</div>
+          <div class="main-card-text">
+            <h3>进入英语学习规划主控台</h3>
+            <p>包含总览、0阶段逐日执行、KET/PET/FCE/雅思各阶段详细计划</p>
+          </div>
+        </a>
+
+        <div class="anchors-grid">
+          <a href="jyf.html#overview" class="hud-btn"><span>📊 四年总览</span><span class="num">01</span></a>
+          <a href="jyf.html#principles" class="hud-btn"><span>🎯 总原则与红线</span><span class="num">02</span></a>
+          <a href="jyf.html#s0" class="hud-btn"><span>🌱 0阶段·打基线</span><span class="num">03</span></a>
+          <a href="jyf.html#daily" class="hud-btn"><span>🗓 0阶段·逐日执行</span><span class="num">04</span></a>
+          <a href="jyf.html#s1" class="hud-btn"><span>📘 第1年 KET</span><span class="num">05</span></a>
+          <a href="jyf.html#s2" class="hud-btn"><span>📗 第2年 PET</span><span class="num">06</span></a>
+          <a href="jyf.html#s3" class="hud-btn"><span>📙 第3年 FCE</span><span class="num">07</span></a>
+          <a href="jyf.html#s4" class="hud-btn"><span>🚀 第4年 雅思冲刺</span><span class="num">08</span></a>
+          <a href="jyf.html#rules" class="hud-btn"><span>🔁 季度复盘规则</span><span class="num">09</span></a>
+        </div>
+      </div>
+
+      <div class="panel-group panel-zh">
+        <div class="panel-header">
+          <span>[ 系统模块: CHINESE ]</span>
+          <span>SYS.02</span>
+        </div>
+        
+        <a href="chinese-writing.html" class="main-card">
+          <div class="main-card-icon">✍️</div>
+          <div class="main-card-text">
+            <h3>进入语文写作6周计划</h3>
+            <p>三年级水平 · 写事/写人/写景/想象 · 附家长辅导秘籍</p>
+          </div>
+        </a>
+      </div>
+    </div>
   </div>
+
+  <script>
+    const canvas = document.getElementById('webgl-canvas');
+    const scene = new THREE.Scene();
+    
+    // 调整相机：更具电影感的倾斜俯视
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / 550, 0.1, 1000);
+    camera.position.set(0, 7, 16);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, 550);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+
+    // ==========================================
+    // 1. 事件视界（绝对黑体，中心黑洞）
+    // ==========================================
+    const sphereGeo = new THREE.SphereGeometry(2.2, 64, 64);
+    const sphereMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const blackHole = new THREE.Mesh(sphereGeo, sphereMat);
+    scene.add(blackHole);
+
+    // ==========================================
+    // 2. 立体吸积盘（带厚度的甜甜圈，产生 3D 扭曲感）
+    // ==========================================
+    const diskGroup = new THREE.Group();
+    scene.add(diskGroup);
+
+    function createGradientTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
+      gradient.addColorStop(0.1, 'rgba(255, 255, 255, 0)');    // 中心镂空（放入黑洞）
+      gradient.addColorStop(0.3, 'rgba(0, 240, 255, 0.9)');    // 青色
+      gradient.addColorStop(0.6, 'rgba(138, 43, 226, 0.8)');   // 紫色
+      gradient.addColorStop(0.9, 'rgba(255, 120, 0, 0.4)');    // 边缘橙红
+      gradient.addColorStop(1.0, 'rgba(0, 0, 0, 0)');          // 透明边缘
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 512, 512);
+      return new THREE.CanvasTexture(canvas);
+    }
+    const diskTexture = createGradientTexture();
+
+    const disks = [];
+    // 使用 TorusGeometry 代替 RingGeometry，拥有更真实的 3D 体积厚度
+    for (let i = 0; i < 4; i++) {
+      // 半径，厚度，径向分段，管分段
+      const torusGeo = new THREE.TorusGeometry(3.5 + i * 1.2, 0.5 + i * 0.2, 16, 100);
+      const torusMat = new THREE.MeshBasicMaterial({
+        map: diskTexture,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        opacity: 0.6 - i * 0.1,
+        depthWrite: false
+      });
+      const torus = new THREE.Mesh(torusGeo, torusMat);
+      // 平放，并赋予轻微的 3D 倾斜角
+      torus.rotation.x = Math.PI / 2;
+      torus.rotation.y = (Math.random() - 0.5) * 0.3;
+      torus.rotation.z = (Math.random() - 0.5) * 0.3;
+      
+      diskGroup.add(torus);
+      disks.push({ mesh: torus, speed: 0.1 + i * 0.05 }); // 极大降低自转速度
+    }
+
+    // ==========================================
+    // 3. 模拟引力透镜（黑洞背后的光被弯曲到上方）
+    // ==========================================
+    const lensGeo = new THREE.SphereGeometry(3.2, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+    const lensMat = new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      transparent: true,
+      opacity: 0.05,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    const lens = new THREE.Mesh(lensGeo, lensMat);
+    scene.add(lens);
+
+    // ==========================================
+    // 4. 相对论喷流（南北两极的冲天光束）
+    // ==========================================
+    const jetCount = 2000;
+    const jetGeo = new THREE.BufferGeometry();
+    const jetPos = new Float32Array(jetCount * 3);
+    const jetSpeeds = [];
+    
+    for (let i = 0; i < jetCount; i++) {
+      const isNorth = Math.random() > 0.5;
+      const yBase = isNorth ? 1.5 : -1.5;
+      const spread = Math.random() * 1.5;
+      const angle = Math.random() * Math.PI * 2;
+      
+      jetPos[i * 3] = Math.cos(angle) * spread;
+      jetPos[i * 3 + 1] = yBase + (Math.random() * 15);
+      jetPos[i * 3 + 2] = Math.sin(angle) * spread;
+      
+      jetSpeeds.push({ speed: 0.02 + Math.random() * 0.03, isNorth: isNorth, baseY: yBase });
+    }
+    jetGeo.setAttribute('position', new THREE.BufferAttribute(jetPos, 3));
+    const jetMat = new THREE.PointsMaterial({
+      size: 0.06,
+      color: 0x8a2be2,
+      transparent: true,
+      opacity: 0.6,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const jetSystem = new THREE.Points(jetGeo, jetMat);
+    scene.add(jetSystem);
+
+    // ==========================================
+    // 5. 浩瀚的 3D 星尘（形成漏斗状）
+    // ==========================================
+    const particlesCount = 5000;
+    const particlesGeo = new THREE.BufferGeometry();
+    const posArray = new Float32Array(particlesCount * 3);
+    const colorArray = new Float32Array(particlesCount * 3);
+    const particleData = [];
+
+    for (let i = 0; i < particlesCount; i++) {
+      const radius = 2.5 + Math.pow(Math.random(), 0.6) * 15;
+      const angle = Math.random() * Math.PI * 2;
+      // 增加 Y 轴厚度，让星尘立体起来
+      const y = (Math.random() - 0.5) * (radius * 0.2 + 1.0);
+      
+      posArray[i * 3] = Math.cos(angle) * radius;
+      posArray[i * 3 + 1] = y;
+      posArray[i * 3 + 2] = Math.sin(angle) * radius;
+
+      const color = new THREE.Color();
+      if (radius < 4) {
+        color.setHSL(0.5 + Math.random() * 0.1, 1.0, 0.8);
+      } else {
+        color.setHSL(0.75 + Math.random() * 0.1, 0.9, 0.6);
+      }
+      colorArray[i * 3] = color.r;
+      colorArray[i * 3 + 1] = color.g;
+      colorArray[i * 3 + 2] = color.b;
+
+      // 极大降低公转速度
+      particleData.push({ radius, angle, y, speed: 0.002 + (2.5 / radius) * 0.01 });
+    }
+
+    particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    particlesGeo.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+    function createCircleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 32; c.height = 32;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 32, 32);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const particlesMat = new THREE.PointsMaterial({
+      size: 0.1,
+      vertexColors: true,
+      map: createCircleTexture(),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const particleSystem = new THREE.Points(particlesGeo, particlesMat);
+    scene.add(particleSystem);
+
+    // 添加远景静态星空，增加空间深度
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(2000 * 3);
+    for(let i=0; i<2000*3; i+=3){
+        starPos[i] = (Math.random() - 0.5) * 100;
+        starPos[i+1] = (Math.random() - 0.5) * 100;
+        starPos[i+2] = (Math.random() - 0.5) * 100 - 50;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ size: 0.15, color: 0xffffff, transparent: true, opacity: 0.3 });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    // ==========================================
+    // 6. 极其缓慢的动画循环
+    // ==========================================
+    const clock = new THREE.Clock();
+    
+    function animateBlackHole() {
+      requestAnimationFrame(animateBlackHole);
+      const time = clock.getElapsedTime();
+
+      // 吸积盘极慢自转
+      disks.forEach(disk => {
+        disk.mesh.rotation.z += 0.001 * disk.speed;
+      });
+
+      // 粒子系统缓慢吸入
+      const positions = particleSystem.geometry.attributes.position.array;
+      
+      for (let i = 0; i < particlesCount; i++) {
+        const data = particleData[i];
+        
+        // 缓慢旋转
+        data.angle += data.speed * 0.1;
+        // 极慢坍缩
+        data.radius -= 0.002; 
+        
+        if (data.radius < 2.3) {
+          data.radius = 12 + Math.random() * 5;
+          data.angle = Math.random() * Math.PI * 2;
+        }
+
+        positions[i * 3] = Math.cos(data.angle) * data.radius;
+        positions[i * 3 + 2] = Math.sin(data.angle) * data.radius;
+        positions[i * 3 + 1] = data.y * (data.radius / 15);
+      }
+      particleSystem.geometry.attributes.position.needsUpdate = true;
+
+      // 喷流粒子运动
+      const jetPositions = jetSystem.geometry.attributes.position.array;
+      for(let i=0; i<jetCount; i++){
+          const data = jetSpeeds[i];
+          // 喷流向外发散
+          if(data.isNorth) {
+              jetPositions[i*3+1] += data.speed;
+              if(jetPositions[i*3+1] > 20) jetPositions[i*3+1] = 1.5; // 循环
+          } else {
+              jetPositions[i*3+1] -= data.speed;
+              if(jetPositions[i*3+1] < -20) jetPositions[i*3+1] = -1.5;
+          }
+      }
+      jetSystem.geometry.attributes.position.needsUpdate = true;
+
+      // 整体极慢自转，展示 3D 厚度
+      diskGroup.rotation.y = time * 0.02;
+      lens.rotation.y = time * 0.02;
+
+      renderer.render(scene, camera);
+    }
+    
+    animateBlackHole();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / 550;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, 550);
+    });
+  </script>
 </body>
 </html>
